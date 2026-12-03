@@ -157,6 +157,7 @@ dialog::backdrop{background:#15151a7a;backdrop-filter:blur(5px)}
   dialog::backdrop{display:none}
   #print{display:block}
   .document th{background:#f4f4f4}
+  .document td{padding-block:8px}
   .document tr,.totals{break-inside:avoid}
   .document thead{display:table-header-group}
   .document .table-wrap{overflow:visible}

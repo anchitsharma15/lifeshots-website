@@ -40,7 +40,9 @@ const icon = name => `<i data-icon="${name}" aria-hidden="true"><svg viewBox="0 
 document.querySelectorAll('i[data-icon]').forEach(element => element.outerHTML = icon(element.dataset.icon));
 
 function lineFor(item) {
-  return { name: item.name, quantity: 1, rate: item.rate, details: item.details.map(detail => '• ' + detail).join('\n') };
+  const descriptions = item.details.map(([, description]) => description);
+  const details = descriptions.length === 1 ? descriptions[0] : descriptions.map(description => '• ' + description).join('\n');
+  return { name: item.name, quantity: 1, rate: item.rate, details };
 }
 function example(kind, number, name, event, packageIndex, daysAgo, status, paid = 0) {
   const item = packages[packageIndex];
@@ -165,7 +167,7 @@ function packageList() {
     ${Object.values(catalog).map(section => `<section class="package-section"><h2 class="section-title">${section.title}</h2>
     <div class="package-grid">${section.items.map(([name, rate, details, terms]) => `<article class="package-card">
       <h3>${name}</h3><strong>${money.format(rate)}${rate === 35000 ? ' starting' : ''}</strong>
-      <ul>${details.map(detail => `<li>${detail}</li>`).join('')}</ul>
+      <ul>${details.map(([, description]) => `<li>${description}</li>`).join('')}</ul>
       ${terms ? `<p class="muted">${terms}</p>` : ''}<button class="secondary" data-package="${packages.find(item => item.name === name).key}">Use in quote</button>
     </article>`).join('')}</div></section>`).join('')}`;
 }
@@ -189,10 +191,14 @@ function openModal(heading, body) {
   dialog.scrollTop = 0;
 }
 function newDoc(kind, item) {
-  const lines = item ? [
-    { ...lineFor(item), details: '' },
-    ...item.details.map(name => ({ name, rate: 0, quantity: 1, details: '' }))
-  ] : structuredClone(documentTemplate);
+  let lines;
+  if (item) {
+    const base = lineFor(item);
+    lines = item.details.length === 1 ? [base] : [
+      { ...base, details: 'Package fee for the coverage and deliverables below.' },
+      ...item.details.map(([name, details]) => ({ name, rate: 0, quantity: 1, details }))
+    ];
+  } else lines = structuredClone(documentTemplate);
   return {
     kind, name: '', email: '', event: '', eventDate: '', date: today(), due: offset(kind === 'quote' ? 14 : 30),
     cover: kind === 'quote' && item?.terms === schedule ? 'destination' : undefined,
