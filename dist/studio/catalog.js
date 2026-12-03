@@ -42,3 +42,9 @@ const catalog = {
 const packages = Object.values(catalog).flatMap(section => section.items).map(([name, rate, details, terms], index) => ({
   key: String(index), name, rate, details, terms
 }));
+
+const quoteCovers = [
+  { id: 'wedding', label: 'Wedding portrait', file: 'd5aedc82b98ad3d2.jpg', position: '24%', alt: 'A couple in wedding attire sharing a quiet moment' },
+  { id: 'pre-wedding', label: 'Pre-wedding portrait', file: '88d291c0bc639451.jpg', position: '76%', alt: 'A couple posing in a shaded stone courtyard' },
+  { id: 'destination', label: 'Destination wedding', file: 'd0d550f8c194cb7f.jpg', position: '75%', alt: 'A couple beneath the arches of an ornate terracotta venue' }
+];

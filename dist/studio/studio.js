@@ -191,6 +191,7 @@ function openModal(heading, body) {
 function newDoc(kind, item) {
   return {
     kind, name: '', email: '', event: '', eventDate: '', date: today(), due: offset(kind === 'quote' ? 14 : 30),
+    cover: kind === 'quote' && item?.terms === schedule ? 'destination' : undefined,
     lines: item ? [lineFor(item)] : [{ name: '', rate: 0, quantity: 1, details: '' }],
     discount: 0, tax: 0, notes: item?.terms || '', status: 'draft', payments: []
   };
@@ -216,6 +217,27 @@ function totalsMarkup(doc) {
       <p><span>Payments recorded</span><span>${cash(t.paid)}</span></p><p><span>Balance due</span><span>${cash(t.balance)}</span></p>`
       : `<p><span>Quote total</span><span>${cash(t.total)}</span></p>`}`;
 }
+function selectedCover(doc) {
+  return doc.cover ?? quoteCovers[0].id;
+}
+function coverImage(cover) {
+  return `<img src="../assets/${cover.file}" style="object-position:center ${cover.position}" alt="${esc(cover.alt)}">`;
+}
+function coverPicker(doc) {
+  const selected = selectedCover(doc);
+  return `<fieldset class="cover-picker">
+    <legend>Quote cover photo</legend>
+    <p>Choose a Lifeshots portfolio sample to show in the quote and PDF.</p>
+    <div class="cover-options">${quoteCovers.map(cover => `<label class="cover-option">
+      <input type="radio" name="cover" value="${cover.id}" ${cover.id === selected ? 'checked' : ''}>
+      ${coverImage(cover)}<span>${cover.label}</span>
+    </label>`).join('')}
+    <label class="cover-option no-cover">
+      <input type="radio" name="cover" value="" ${selected === '' ? 'checked' : ''}>
+      <span>No photo</span>
+    </label></div>
+  </fieldset>`;
+}
 function edit(doc, heading) {
   editing = structuredClone(doc);
   current = doc.id || null;
@@ -233,6 +255,7 @@ function edit(doc, heading) {
         <label>Status<select name="status" aria-label="Status" ${doc.payments.length ? 'disabled' : ''}>${statuses.map(status =>
           `<option value="${status}" ${doc.status === status ? 'selected' : ''}>${statusLabels[status]}</option>`).join('')}</select></label>
       </div>
+      ${isQuote ? coverPicker(doc) : ''}
       <h3>Line items</h3>
       <div id="lines">${linesMarkup()}</div>
       <div class="line-add">
@@ -264,11 +287,13 @@ function trackInput(target) {
   dialog.querySelector('#live-totals').innerHTML = totalsMarkup(editing);
 }
 function documentMarkup(doc) {
+  const cover = doc.kind === 'quote' && quoteCovers.find(option => option.id === selectedCover(doc));
   return `<article class="document">
     <div class="document-head">
       <div><strong>${studio.name}</strong><small>${studio.address}</small><small>${studio.phone} · ${studio.email}</small><small>${studio.website} · ${studio.instagram}</small></div>
       <div><strong>${title(doc.kind)} ${code(doc)}</strong><small>Dated ${showDate(doc.date)}</small><small>${doc.kind === 'quote' ? 'Valid until' : 'Due'} ${showDate(doc.due)}</small><small>DEMO DOCUMENT</small></div>
     </div>
+    ${cover ? `<figure class="quote-cover">${coverImage(cover)}<figcaption>Portfolio sample · Photography by Lifeshots</figcaption></figure>` : ''}
     <div><strong>${esc(doc.name)}</strong>${doc.email ? `<div>${esc(doc.email)}</div>` : ''}
       ${doc.event ? `<div>${esc(doc.event)}</div>` : ''}${doc.eventDate ? `<div>${showDate(doc.eventDate)}</div>` : ''}</div>
     <div class="table-wrap"><table><thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead><tbody>
@@ -352,7 +377,7 @@ function recordPayment(form) {
   openDoc(current);
   inform('Payment recorded');
 }
-document.addEventListener('click', event => {
+document.addEventListener('click', async event => {
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
@@ -366,9 +391,12 @@ document.addEventListener('click', event => {
   else if ('cancel' in data && current) openDoc(current);
   else if ('edit' in data && doc) edit(doc, `Edit ${code(doc)}`);
   else if ('convert' in data && doc) {
-    edit({ ...doc, id: undefined, number: undefined, source: doc.id, kind: 'invoice', date: today(), due: offset(30), status: 'draft', payments: [] }, `Invoice from ${code(doc)}`);
+    edit({ ...doc, id: undefined, number: undefined, cover: undefined, source: doc.id, kind: 'invoice', date: today(), due: offset(30), status: 'draft', payments: [] }, `Invoice from ${code(doc)}`);
   } else if ('print' in data && doc) {
-    document.querySelector('#print').innerHTML = documentMarkup(doc);
+    const printable = document.querySelector('#print');
+    printable.innerHTML = documentMarkup(doc);
+    const photo = printable.querySelector('.quote-cover img');
+    if (photo) await photo.decode().catch(() => {});
     window.print();
   } else if ('blank' in data) {
     editing.lines.push({ name: '', quantity: 1, rate: 0, details: '' });
