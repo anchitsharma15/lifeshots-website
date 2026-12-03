@@ -189,10 +189,14 @@ function openModal(heading, body) {
   dialog.scrollTop = 0;
 }
 function newDoc(kind, item) {
+  const lines = item ? [
+    { ...lineFor(item), details: '' },
+    ...item.details.map(name => ({ name, rate: 0, quantity: 1, details: '' }))
+  ] : structuredClone(documentTemplate);
   return {
     kind, name: '', email: '', event: '', eventDate: '', date: today(), due: offset(kind === 'quote' ? 14 : 30),
     cover: kind === 'quote' && item?.terms === schedule ? 'destination' : undefined,
-    lines: item ? [lineFor(item)] : [{ name: '', rate: 0, quantity: 1, details: '' }],
+    lines,
     discount: 0, tax: 0, notes: item?.terms || '', status: 'draft', payments: []
   };
 }
@@ -257,6 +261,7 @@ function edit(doc, heading) {
       </div>
       ${isQuote ? coverPicker(doc) : ''}
       <h3>Line items</h3>
+      ${!doc.id && !doc.source ? '<p class="muted template-hint">Remove services you don’t need and adjust quantities and rates. A ₹0 line adds no charge to the total.</p>' : ''}
       <div id="lines">${linesMarkup()}</div>
       <div class="line-add">
         <label>Add a package<select id="package-select" aria-label="Add a package"><option value="">Choose a package</option>${packages.map(item =>
@@ -403,9 +408,13 @@ document.addEventListener('click', async event => {
     replaceLines();
     dialog.querySelector('#lines .line-item:last-child input').focus();
   } else if ('remove' in data && editing.lines.length > 1) {
-    editing.lines.splice(Number(data.remove), 1);
+    const index = Number(data.remove);
+    const scrollTop = dialog.scrollTop;
+    editing.lines.splice(index, 1);
     replaceLines();
-    dialog.querySelector('[data-blank]').focus();
+    const next = dialog.querySelector(`[data-remove="${Math.min(index, editing.lines.length - 1)}"]:enabled`);
+    (next || dialog.querySelector('[data-blank]')).focus({ preventScroll: true });
+    dialog.scrollTop = scrollTop;
   }
 });
 dialog.addEventListener('close', () => {

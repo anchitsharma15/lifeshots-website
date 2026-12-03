@@ -97,6 +97,7 @@ dialog::backdrop{background:#15151a7a;backdrop-filter:blur(5px)}
 .modal-foot{position:sticky;bottom:0;border-top:1px solid var(--line);flex-wrap:wrap;justify-content:flex-end}
 .modal-body{padding:21px}
 .modal-body h3{margin:20px 0 12px}
+.template-hint{font-size:.87rem}
 .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cover-picker{min-width:0;margin:20px 0 0;padding:0;border:0}
 .cover-picker legend{font-weight:700;padding:0}

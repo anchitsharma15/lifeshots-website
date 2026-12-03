@@ -43,6 +43,37 @@ const packages = Object.values(catalog).flatMap(section => section.items).map(([
   key: String(index), name, rate, details, terms
 }));
 
+const rateFor = name => packages.find(item => item.name === name).rate;
+const documentTemplate = [
+  ['Wedding photography & film package', rateFor('Classic'), 'Base package fee. Coverage and deliverables are listed below.'],
+  ['Welcome event coverage'],
+  ['Haldi coverage'],
+  ['Mehndi coverage'],
+  ['Wedding ceremony coverage'],
+  ['Reception coverage'],
+  ['Traditional photography'],
+  ['Candid photography'],
+  ['Videography', 0, 'Full-HD event footage'],
+  ['Drone coverage', 0, 'Aerial filming of the venue and celebrations'],
+  ['Full-resolution raw photographs'],
+  ['Edited photographs'],
+  ['Cinematic wedding film'],
+  ['Cinematic highlight / teaser'],
+  ['Instagram reel'],
+  ['Wedding album', 0, '12 × 36 in album, 30 sheets'],
+  ['Parents album'],
+  ['Framed posters', 0, '12 × 18 in, framed and laminated', 3],
+  ['Table calendar'],
+  ['USB drive', 0, '32 GB'],
+  ['Online gallery', 0, 'QR-code access and face recognition can be included'],
+  ['Same-day photo sneak peek', 0, '10–15 edited previews'],
+  ['Live streaming'],
+  ['Pre-wedding shoot', rateFor('Pre-wedding')],
+  ['Same-day edit', rateFor('Same-day edit')],
+  ['Post-wedding shoot', rateFor('Post-wedding shoot')],
+  ['Travel & accommodation']
+].map(([name, rate = 0, details = '', quantity = 1]) => ({ name, rate, details, quantity }));
+
 const quoteCovers = [
   { id: 'wedding', label: 'Wedding portrait', file: 'd5aedc82b98ad3d2.jpg', position: '24%', alt: 'A couple in wedding attire sharing a quiet moment' },
   { id: 'pre-wedding', label: 'Pre-wedding portrait', file: '88d291c0bc639451.jpg', position: '76%', alt: 'A couple posing in a shaded stone courtyard' },
