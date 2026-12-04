@@ -19,6 +19,10 @@ if out == source or source in out.parents:
 if not args.base_path.startswith('/') or not args.base_path.endswith('/'):
     parser.error('Base path must begin and end with /')
 shutil.copytree(source, out, dirs_exist_ok=True)
+# Studio is retained in source but intentionally excluded from published builds.
+studio = out / 'studio'
+if studio.exists():
+    shutil.rmtree(studio)
 versions = {}
 for name in ('style.css', 'app.js', 'page.js', 'media.js', 'reviews.js'):
     asset = out / name
